@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽卡计算器使用指南</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px 20px;
+            background-color: #fff;
+        }
+        h1 {
+            font-size: 1.8em;
+            color: #18b9e0;
+            border-bottom: 2px solid #e0fbff;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+        h2 {
+            font-size: 1.35em;
+            color: #18b9e0;
+            margin-top: 28px;
+            margin-bottom: 12px;
+        }
+        p {
+            margin: 1em 0;
+        }
+        ol, ul {
+            padding-left: 22px;
+            margin: 1em 0;
+        }
+        li {
+            margin-bottom: 12px;
+        }
+        .note-box {
+            margin: 1.5em 0;
+            padding: 12px 18px;
+            border-left: 4px solid #2edaff;
+            background-color: #f0fdff;
+            border-radius: 0 6px 6px 0;
+        }
+        .note-box ul {
+            margin: 4px 0;
+        }
+        .note-box li:last-child {
+            margin-bottom: 0;
+        }
+        a {
+            color: #0077cc;
+            text-decoration: none;
+        }
+        a:hover {
+            text-decoration: underline;
+        }
+        .highlight {
+            font-weight: 600;
+            color: #18b9e0;
+        }
+        .ui-label {
+            font-weight: 600;
+            color: #0e7490;
+        }
+        .success-text {
+            font-weight: 600;
+            color: #28b428;
+        }
+        code {
+            background-color: #e0fbff;
+            color: #0e7490;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>抽卡计算器使用指南</h1>
+
+    <p>本工具用于评估《原神》抽卡计划的达成概率，只需输入现有资源与目标，即可快速计算出抽卡成功率，帮助你更合理地规划原石分配</p>
+
+    <h2>使用步骤</h2>
+
+    <ol>
+        <li>
+            <span class="highlight">打开工具：</span>
+            访问抽卡计算器页面：<a href="https://genshinpull.pages.dev" target="_blank" rel="noopener noreferrer">https://genshinpull.pages.dev</a>
+        </li>
+        <li>
+            <span class="highlight">填写已有资源：</span>
+            在 <span class="ui-label">「已有粉球」</span> 输入框中，填入你当前拥有的纠缠之缘数量或原石数量
+        </li>
+        <li>
+            <span class="highlight">设置抽卡目标：</span>
+            在 <span class="ui-label">「角色A/B」</span> 和 <span class="ui-label">「武器A/B」</span> 栏位中填写目标获取数量。例如：获取单个角色填 <code>1</code> 抽取满命填 <code>7</code>；获取一把限定武器填 <code>1</code>
+        </li>
+        <li>
+            <span class="highlight">开始计算：</span>
+            确认抽卡计划填写无误后，点击 <span class="ui-label">「开始计算」</span> 按钮
+        </li>
+        <li>
+            <span class="highlight">查看结果：</span>
+            计算完成后，页面下方会显示本次计划的预计概率（例如 <span class="success-text">成功率：100.00%</span>）。你可以根据成功率评估当前资源是否充足，或决定是否需要继续攒取原石
+        </li>
+    </ol>
+
+    <h2>计算机制说明</h2>
+
+    <div class="note-box">
+        <ul>
+            <li><span class="ui-label">内置保底规则：</span>无需手动换算，计算器已自动包含「捕获明光」以及武器池「命定值」等游戏抽卡机制</li>
+            <li><span class="ui-label">高频模拟推演：</span>系统会自动进行十万次分批模拟计算，无需额外设置，即可提供稳定的概率参考结果</li>
+        </ul>
+    </div>
+
+</body>
+</html>

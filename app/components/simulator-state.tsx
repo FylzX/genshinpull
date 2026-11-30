@@ -1,50 +1,18 @@
 "use client"
 
-import { createContext, useContext, useRef, useState } from "react"
-import { runSimulation, type SimulationTargets } from "@/lib/simulator"
-
-type Names = { cA: string; cB: string; wA: string; wB: string }
-
-type SimulationInput = {
-  fates: number
-  primos: number
-  useStarglitter: boolean
-  targets: SimulationTargets
-  names: Names
-}
-
-type HistogramBin = { name: string; 范围: string; 发生次数: number }
-type BudgetMarker = {
-  bin: string
-  pulls: number
-  includesEstimatedReturn: boolean
-  labelAnchor: "start" | "end"
-}
-type SimulationReport = {
-  input: SimulationInput
-  runId: number
-  effectiveFates: number
-  estimatedReturn: number | null
-  budgetMarker: BudgetMarker | null
-  totalTargets: number
-  prob: number
-  pulls: number[]
-  avgPulls: number
-  avgDust: number
-  avgBallsBack: number
-  theoryAvg: number
-  netCost: number
-  topCombos: [string, number][]
-  histData: HistogramBin[]
-}
+import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, useCallback, useSyncExternalStore } from "react"
+import { getBaselineTheoryAverage, runSimulation, type SimulationTargets } from "@/lib/simulator"
+import type { SimulatorTheme } from "./theme-config"
+import {
+  createSession, restoreSession, saveSession, sessionReducer, targetFields, nameFields,
+  subscribeToSaveStatus, getSaveFailed, getServerSaveFailed,
+  type Names, type SimulationInput, type SimulationReport, type BudgetMarker, type SimulatorSession,
+} from "./simulator-session"
 
 export const PITY_LIMITS = { charPity: 89, weapPity: 79 } as const
 
 type NumericField = "fates" | "primos" | keyof typeof PITY_LIMITS | "charA" | "charB" | "weapA" | "weapB"
-type InputErrors = Partial<Record<NumericField | "cB" | "targets", string>>
-
-const targetFields = ["charA", "charB", "weapA", "weapB"] as const
-const nameFields = ["cA", "cB", "wA", "wB"] as const
+type InputErrors = Partial<Record<NumericField | "cB" | "wB" | "targets", string>>
 
 function getTotalTargets(targets: SimulationTargets) {
   return targetFields.reduce((sum, field) => sum + targets[field], 0)
@@ -82,6 +50,9 @@ function validateInput(input: SimulationInput): InputErrors {
   if (names.cA === names.cB && targets.charB > 0) {
     errors.cB = "角色 A 与角色 B 不能重复选择"
   }
+  if (names.wA === names.wB) {
+    errors.wB = "武器 A 与武器 B 不能重复选择"
+  }
   return errors
 }
 
@@ -99,6 +70,12 @@ function matchesInput(saved: SimulationInput, current: SimulationInput) {
 }
 
 type SimulatorStateValue = SimulationInput & {
+  ready: boolean
+  saveFailed: boolean
+  theme: SimulatorTheme
+  changeTheme: (theme: SimulatorTheme) => void
+  backgrounds: SimulatorSession["backgrounds"]
+  updateBackground: (theme: SimulatorTheme, image: string) => void
   setFates: React.Dispatch<React.SetStateAction<number>>
   setPrimos: React.Dispatch<React.SetStateAction<number>>
   setUseStarglitter: React.Dispatch<React.SetStateAction<boolean>>
@@ -107,6 +84,7 @@ type SimulatorStateValue = SimulationInput & {
   setTargets: React.Dispatch<React.SetStateAction<SimulationTargets>>
   setNames: React.Dispatch<React.SetStateAction<Names>>
   report: SimulationReport | null
+  reportNeedsRecalculation: boolean
   reportIsStale: boolean
   inputErrors: InputErrors
   startSim: () => Promise<void>
@@ -118,29 +96,46 @@ const simCount = 100000
 const SimulatorStateContext = createContext<SimulatorStateValue | null>(null)
 
 export function SimulatorStateProvider({ children }: { children: React.ReactNode }) {
-  const [fates, setFates] = useState(0)
-  const [primos, setPrimos] = useState(0)
-  const [useStarglitter, setUseStarglitter] = useState(false)
+  const [session, dispatch] = useReducer(sessionReducer, undefined, createSession)
+  const [ready, setReady] = useState(false)
+  const saveFailed = useSyncExternalStore(subscribeToSaveStatus, getSaveFailed, getServerSaveFailed)
+  const restored = useRef(false)
+  useLayoutEffect(() => {
+    if (restored.current) return
+    restored.current = true
+    dispatch({ type: "restore", session: restoreSession() })
+    setReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (!ready) return
+    const save = () => saveSession(session)
+    save()
+    window.addEventListener("pagehide", save)
+    return () => window.removeEventListener("pagehide", save)
+  }, [session, ready])
+
+  const setFates = useCallback((value: React.SetStateAction<number>) => dispatch({ type: "input", field: "fates", value }), [])
+  const setPrimos = useCallback((value: React.SetStateAction<number>) => dispatch({ type: "input", field: "primos", value }), [])
+  const setUseStarglitter = useCallback((value: React.SetStateAction<boolean>) => dispatch({ type: "input", field: "useStarglitter", value }), [])
+  const setTargets = useCallback((value: React.SetStateAction<SimulationTargets>) => dispatch({ type: "input", field: "targets", value }), [])
+  const setNames = useCallback((value: React.SetStateAction<Names>) => dispatch({ type: "input", field: "names", value }), [])
+  const changeTheme = useCallback((theme: SimulatorTheme) => dispatch({ type: "theme", theme }), [])
+  const updateBackground = useCallback((theme: SimulatorTheme, image: string) => dispatch({ type: "background", theme, image }), [])
+
+  const { input, report, reportNeedsRecalculation, theme, backgrounds } = session
   const [loading, setLoading] = useState(false)
   const calculating = useRef(false)
   const [showInputErrors, setShowInputErrors] = useState(false)
-  const [targets, setTargets] = useState<SimulationTargets>({
-    charA: 0, charB: 0, weapA: 0, weapB: 0,
-    charPity: 0, weapPity: 0, isCharGuaranteed: false,
-    initialCharCounter: 1,
-    sameWeaponBanner: true,
-  })
-  const [names, setNames] = useState<Names>({
-    cA: "茜特菈莉", cB: "奥黛塔", wA: "祭星者之望", wB: "白湖冬羽",
-  })
-  const [report, setReport] = useState<SimulationReport | null>(null)
-  const input = { fates, primos, useStarglitter, targets, names }
   const effectiveFates = getEffectiveFates(input)
   const reportIsStale = report !== null && !matchesInput(report.input, input)
-  const inputErrors = showInputErrors ? validateInput(input) : {}
+  const inputErrors: InputErrors = showInputErrors ? validateInput(input) : {}
+  if (input.names.wA === input.names.wB) {
+    inputErrors.wB = "武器 A 与武器 B 不能重复选择"
+  }
 
   const startSim = async () => {
-    if (calculating.current) return
+    if (!ready || calculating.current) return
     const snapshot = { ...input, targets: { ...input.targets }, names: { ...input.names } }
     if (Object.keys(validateInput(snapshot)).length > 0) {
       setShowInputErrors(true)
@@ -161,8 +156,7 @@ export function SimulatorStateProvider({ children }: { children: React.ReactNode
       const avgPulls = pulls.reduce((a, b) => a + b, 0) / simCount
       const avgDust = results.reduce((a, b) => a + b.stardust, 0) / simCount
       const avgBallsBack = results.reduce((sum, result) => sum + Math.floor(result.stardust / 5), 0) / simCount
-      const { charA, charB, weapA, weapB } = snapshot.targets
-      const theoryAvg = (charA + charB) * 93.46 + (weapA + weapB) * 66.5
+      const theoryAvg = getBaselineTheoryAverage(snapshot.targets)
 
       const binsCount = 40
       const minPull = pulls[0]
@@ -201,7 +195,7 @@ export function SimulatorStateProvider({ children }: { children: React.ReactNode
         comboMap[key] = (comboMap[key] || 0) + 1
       })
 
-      setReport({
+      dispatch({ type: "report", report: {
         input: snapshot,
         runId: Date.now(),
         effectiveFates: budget,
@@ -217,7 +211,7 @@ export function SimulatorStateProvider({ children }: { children: React.ReactNode
         netCost: avgPulls - avgBallsBack,
         topCombos: Object.entries(comboMap).sort((a, b) => b[1] - a[1]).slice(0, 15),
         histData,
-      })
+      } })
     } finally {
       calculating.current = false
       setLoading(false)
@@ -229,7 +223,8 @@ export function SimulatorStateProvider({ children }: { children: React.ReactNode
   return (
     <SimulatorStateContext.Provider value={{
       ...input, setFates, setPrimos, setUseStarglitter, setTargets, setNames,
-      simCount, loading, report, reportIsStale, inputErrors, startSim, effectiveFates, estimatedReturn,
+      ready, saveFailed, theme, changeTheme, backgrounds, updateBackground,
+      simCount, loading, report, reportNeedsRecalculation, reportIsStale, inputErrors, startSim, effectiveFates, estimatedReturn,
     }}>
       {children}
     </SimulatorStateContext.Provider>

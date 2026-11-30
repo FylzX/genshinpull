@@ -10,9 +10,10 @@ type SimulatorFloatingControlsProps = {
   showScrollTop: boolean
   onScrollTop: () => void
   onNextImage: () => void
+  showBackgroundSwitch: boolean
 }
 
-export function SimulatorFloatingControls({ showScrollTop, onScrollTop, onNextImage }: SimulatorFloatingControlsProps) {
+export function SimulatorFloatingControls({ showScrollTop, onScrollTop, onNextImage, showBackgroundSwitch }: SimulatorFloatingControlsProps) {
   return (
     <div className="fixed bottom-[5.5rem] sm:bottom-[4.75rem] right-3 sm:right-6 z-40 flex flex-col items-end gap-3">
       <div className={`absolute bottom-[100%] right-0 mb-3 transition-all duration-500 ease-out origin-bottom ${showScrollTop ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-4 scale-95 pointer-events-none'}`}>
@@ -21,10 +22,12 @@ export function SimulatorFloatingControls({ showScrollTop, onScrollTop, onNextIm
           <span className="max-sm:text-zinc-600">返回顶部</span>
         </Button>
       </div>
-      <Button onClick={onNextImage} variant="outline" className={`animate-in fade-in slide-in-from-bottom-2 duration-500 ${FLOATING_BUTTON_SIZE} sm:px-3 rounded-xl bg-white/60 hover:bg-white/80 dark:bg-black/60 dark:hover:bg-black/80 backdrop-blur-md border border-white/40 text-theme-accent shadow-md flex items-center justify-center font-bold transition-all`}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-        <span className="max-sm:text-zinc-600">切换背景</span>
-      </Button>
+      {showBackgroundSwitch && (
+        <Button onClick={onNextImage} variant="outline" className={`animate-in fade-in slide-in-from-bottom-2 duration-500 ${FLOATING_BUTTON_SIZE} sm:px-3 rounded-xl bg-white/60 hover:bg-white/80 dark:bg-black/60 dark:hover:bg-black/80 backdrop-blur-md border border-white/40 text-theme-accent shadow-md flex items-center justify-center font-bold transition-all`}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          <span className="max-sm:text-zinc-600">切换背景</span>
+        </Button>
+      )}
     </div>
   )
 }

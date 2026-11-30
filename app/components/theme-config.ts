@@ -15,24 +15,61 @@ type ThemeConfig = {
     chartEnd: string
     chartCursor: string
   }
-  featuredCharacter: string
-  featuredWeapon: string
+  featuredCharacter: string | null
+  featuredWeapon: string | null
+  pinFeaturedWeapon: boolean
   backgroundImages: string[]
   readmeHref: string
   readmeLabel: string
   probabilityHref: string
   messages: {
+    duplicateWeapon: string
     negativeResources: { title: string; detail: string }
     emptyTargets: { title: string; detail: string }
-    footer: { title: string; detail: string }
+    footer: { title: string; detail: string } | null
   }
 }
 
 type ThemeRegistry = Record<string, ThemeConfig> & {
+  default: Omit<ThemeConfig, "enabled"> & { enabled: true }
   citlali: Omit<ThemeConfig, "enabled"> & { enabled: true }
 }
 
 export const themeConfig = {
+  default: {
+    enabled: true,
+    colors: {
+      accent: "rgb(46, 218, 255)",
+      accentHover: "rgb(24, 185, 224)",
+      accentHoverSurface: "rgba(46, 218, 255, 0.12)",
+      accentHoverForeground: "rgb(24, 24, 27)",
+      accentSurface: "#e0fbff",
+      accentSurfaceDark50: "rgba(18, 59, 74, 0.5)",
+      chartStart: "#18b9e0",
+      chartMiddle: "#70dcf3",
+      chartEnd: "#b8eff8",
+      chartCursor: "rgb(46, 218, 255)",
+    },
+    featuredCharacter: null,
+    featuredWeapon: null,
+    pinFeaturedWeapon: false,
+    backgroundImages: backgrounds.default.images,
+    readmeHref: "/readme_default.html",
+    readmeLabel: "使用说明",
+    probabilityHref: "/prob_default.html",
+    messages: {
+      duplicateWeapon: "武器 A 与武器 B 不能重复选择",
+      negativeResources: {
+        title: "请输入非负整数",
+        detail: "请检查原石和粉球数量",
+      },
+      emptyTargets: {
+        title: "请至少填写一项抽取目标",
+        detail: "",
+      },
+      footer: null,
+    },
+  },
   citlali: {
     enabled: true,
     colors: {
@@ -49,11 +86,13 @@ export const themeConfig = {
     },
     featuredCharacter: "茜特菈莉",
     featuredWeapon: "祭星者之望",
+    pinFeaturedWeapon: true,
     backgroundImages: backgrounds.citlali.images,
     readmeHref: "/readme_citlali.html",
     readmeLabel: "[点这里]奶奶给你准备的使用说明",
     probabilityHref: "/prob_citlali.html",
     messages: {
+      duplicateWeapon: "选同一把武器是什么意思, 故意为难奶奶我啊",
       negativeResources: {
         title: "怎么,负债累累还想来抽卡?",
         detail: "奶奶我可没时间陪你在这里浪费, 哼!",
@@ -69,7 +108,7 @@ export const themeConfig = {
     },
   },
   odette: {
-    enabled: true,
+    enabled: false,
     colors: {
       accent: "rgb(46, 218, 255)",
       accentHover: "rgb(24, 185, 224)",
@@ -84,11 +123,13 @@ export const themeConfig = {
     },
     featuredCharacter: "奥黛塔",
     featuredWeapon: "白湖冬羽",
+    pinFeaturedWeapon: false,
     backgroundImages: backgrounds.odette.images,
     readmeHref: "/readme_odette.html",
     readmeLabel: "[点这里]奥黛塔准备的使用说明",
     probabilityHref: "/prob_odette.html",
     messages: {
+      duplicateWeapon: "武器 A 与武器 B 不能重复选择",
       negativeResources: {
         title: "原石或粉球数量存在负数",
         detail: ":(",

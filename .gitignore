@@ -24,6 +24,7 @@
 .DS_Store
 *.pem
 /GenshinSim-iOS/
+/原神抽卡背景.mp4
 
 # debug
 npm-debug.log*

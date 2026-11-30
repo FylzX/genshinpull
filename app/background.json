@@ -1,4 +1,8 @@
 {
+  "default": {
+    "images": ["/backgrounds_default/bg1.webp"],
+    "videos": []
+  },
   "citlali": {
     "images": [
       "/backgrounds_citlali/bg1.webp",

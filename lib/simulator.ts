@@ -16,6 +16,55 @@ export interface SimResult {
   inv: { cA: number; cB: number; wA: number; wB: number; Std: number };
 }
 
+const weaponUpProbability = 0.75;
+const weaponFocusShare = 0.5;
+const weaponFocusProbability = weaponUpProbability * weaponFocusShare;
+const weaponOtherUpProbability = weaponUpProbability * (1 - weaponFocusShare);
+
+function weaponFiveStarProbability(pity: number) {
+  return Math.min(1, 0.007 + Math.max(0, pity - 62) * 0.07);
+}
+
+// Expected copies of B still needed after A independent chances to obtain B.
+function expectedRemainingWeapons(a: number, b: number): number {
+  if (b === 0) return 0;
+  if (b >= a) return b - a * weaponOtherUpProbability;
+  const chance = weaponOtherUpProbability;
+  const mode = Math.floor((a + 1) * chance);
+  // Relative weights centred on the binomial mode avoid underflow for large goals.
+  let totalWeight = 1;
+  let remainingWeight = Math.max(0, b - mode);
+  let weight = 1;
+  for (let copies = mode; copies > 0; copies--) {
+    weight *= copies / (a - copies + 1) * (1 - chance) / chance;
+    totalWeight += weight;
+    remainingWeight += weight * Math.max(0, b - copies + 1);
+  }
+  weight = 1;
+  for (let copies = mode; copies < a; copies++) {
+    weight *= (a - copies) / (copies + 1) * chance / (1 - chance);
+    totalWeight += weight;
+    remainingWeight += weight * Math.max(0, b - copies - 1);
+  }
+  return remainingWeight / totalWeight;
+}
+
+export function getBaselineTheoryAverage(targets: SimulationTargets): number {
+  let survival = 1;
+  let averagePullsPerGold = 0;
+  for (let pity = 1; survival > 0; pity++) {
+    averagePullsPerGold += survival;
+    survival *= 1 - weaponFiveStarProbability(pity);
+  }
+  // Each focused copy takes one gold, plus a guaranteed gold after a miss.
+  const goldsPerFocusedCopy = 2 - weaponFocusProbability;
+  const remainingB = targets.sameWeaponBanner === false
+    ? targets.weapB
+    : expectedRemainingWeapons(targets.weapA, targets.weapB);
+  const weaponAverage = (targets.weapA + remainingB) * goldsPerFocusedCopy * averagePullsPerGold;
+  return (targets.charA + targets.charB) * 93.46 + weaponAverage;
+}
+
 export function runOneSimLogic(targets: SimulationTargets): SimResult {
   const initialCharCounter = targets.initialCharCounter ?? 1;
   let charCounter = Number.isFinite(initialCharCounter)
@@ -128,7 +177,7 @@ export function runOneSimLogic(targets: SimulationTargets): SimResult {
       pGold++; weapPurplePity++; // 五星和四星计数同步累加
       
       // 【1. 先判定是否出 5 星】
-      const prob = 0.007 + Math.max(0, pGold - 62) * 0.07;
+      const prob = weaponFiveStarProbability(pGold);
       if (Math.random() < prob) {
         stardust += 10; // 出五星必得10星辉
         
@@ -140,10 +189,10 @@ export function runOneSimLogic(targets: SimulationTargets): SimResult {
           weaponGuaranteed = false; 
         }
         else {
-          const upProb = weaponGuaranteed ? 1.0 : 0.75;
+          const upProb = weaponGuaranteed ? 1.0 : weaponUpProbability;
           if (Math.random() < upProb) {
             weaponGuaranteed = false; 
-            if (Math.random() < 0.5) { 
+            if (Math.random() < weaponFocusShare) {
               res = currentFocus; 
               fatePoint = 0; 
             }

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts'
 
 import avatarData from "../avatar.json"
+import weapons from "../weapon.json"
 import characterElements from "../character-elements.json"
 import { CalculateButton } from "./calculate-button"
 import { CapturingRadianceInput } from "./capturing-radiance-input"
@@ -45,7 +46,6 @@ const pickWeightedImage = (candidates: string[]) => {
   const otherCandidates = candidates.filter(img => img !== weightedImage);
   return otherCandidates[Math.floor(Math.random() * otherCandidates.length)];
 };
-const WEAP_LIST = ["祭星者之望", "银昼", "春潮", "秘星典谕", "蝶变", "漩流颂歌", "白湖冬羽", "灾悔", "超越之匙", "尘光七谕", "岩峰巡歌", "星鹭赤羽", "焚曜千阳", "霜结的誓金枝", "狼的武功歌", "朏魄含光", "帷间夜曲", "黎明破晓之史", "黑蚀", "真语秘匣", "纺夜天镜", "血染荒城", "支离轮光", "苍耀", "香韵奏者", "溢彩心念", "寝正月初晴", "冲浪时光", "柔灯挽歌", "赦罪", "白雨心弦", "赤月之形", "有乐御簾切", "鹤鸣余音", "裁断", "静水流涌之辉", "金流监督", "万世流涌大典", "最初的大魔术", "碧落之珑", "苇海信标", "裁叶萃光", "图莱杜拉的回忆", "千夜浮梦", "圣显之钥", "赤沙之杖", "猎人之径", "若水", "波乱月白经津", "神乐之真意", "息灾", "赤角石溃杵", "冬极白星", "薙草之稻光", "不灭月华", "雾切之回光", "飞雷之振弦", "苍古自由之誓", "松籁响起之时", "终末嗟叹之诗", "护摩之杖", "磐岩结绿", "斫峰之刃", "贯虹之槊", "尘世之锁", "无工之剑"];
 
 
 
@@ -91,6 +91,10 @@ function InputError({ id, message }: { id: string; message?: string }) {
 
 export function CitlaliInterface({ theme, currentBackground, onBackgroundChange }: SimulatorThemeProps) {
   const appearance = themeConfig[theme]
+  const footer = appearance.messages.footer
+  const weaponList = appearance.pinFeaturedWeapon && appearance.featuredWeapon
+    ? [appearance.featuredWeapon, ...weapons.filter(name => name !== appearance.featuredWeapon)]
+    : weapons
   const initializedBackgroundThemes = useRef(new Set<SimulatorThemeProps["theme"]>())
   
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -99,12 +103,12 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
   const {
     fates, setFates, primos, setPrimos, useStarglitter, setUseStarglitter,
     simCount, loading, targets, setTargets, names, setNames,
-    report, reportIsStale, inputErrors, startSim, effectiveFates, estimatedReturn,
+    report, reportNeedsRecalculation, reportIsStale, inputErrors, startSim, effectiveFates, estimatedReturn, ready, saveFailed,
   } = useSimulatorState();
 
   useEffect(() => {
     const imagePool = appearance.backgroundImages;
-    if (currentBackground || imagePool.length === 0 || initializedBackgroundThemes.current.has(theme)) return;
+    if (!ready || currentBackground || imagePool.length === 0 || initializedBackgroundThemes.current.has(theme)) return;
     initializedBackgroundThemes.current.add(theme)
 
     const getRecentImages = () => {
@@ -136,7 +140,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
       });
     }
 
-  }, [appearance.backgroundImages, currentBackground, onBackgroundChange, theme]);
+  }, [appearance.backgroundImages, currentBackground, onBackgroundChange, theme, ready]);
 
   useEffect(() => {
     const el = resultRef.current;
@@ -203,8 +207,8 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
   const fields = [
     { label: "角色A", key: "cA", targetKey: "charA", list: CHAR_LIST, isChar: true },
     { label: "角色B", key: "cB", targetKey: "charB", list: CHAR_LIST, isChar: true },
-    { label: "武器A", key: "wA", targetKey: "weapA", list: WEAP_LIST, isChar: false },
-    { label: "武器B", key: "wB", targetKey: "weapB", list: WEAP_LIST, isChar: false },
+    { label: "武器A", key: "wA", targetKey: "weapA", list: weaponList, isChar: false },
+    { label: "武器B", key: "wB", targetKey: "weapB", list: weaponList, isChar: false },
   ] as const;
   const reportTargets = report?.input.targets;
   const budgetMarker = report?.budgetMarker;
@@ -224,6 +228,11 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
             readmeHref={appearance.readmeHref}
             probHref={appearance.probabilityHref}
           />
+          {saveFailed && (
+            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800">
+              浏览器未能保存本次记录，下次打开可能无法恢复。
+            </p>
+          )}
           <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md motion-enter" style={{ "--motion-i": 1 } as React.CSSProperties}>
             <CardHeader><CardTitle>设定目标与卡池状态</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -351,12 +360,12 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                       <Select value={names[item.key]} onValueChange={value => setNames(previous => ({ ...previous, [item.key]: value }))}>
                         <SelectTrigger
                           aria-label={item.label + " 名称"}
-                          aria-invalid={item.key === "cB" && !!inputErrors.cB}
-                          aria-describedby={item.key === "cB" && inputErrors.cB ? `${theme}-cB-error` : undefined}
+                          aria-invalid={!!inputErrors[item.key as "cB" | "wB"]}
+                          aria-describedby={inputErrors[item.key as "cB" | "wB"] ? `${theme}-${item.key}-error` : undefined}
                           className={`
                           bg-white/50 dark:bg-black/50 transition-all text-left
                           ${item.isChar
-                            ? '!h-[60px] w-full md:!w-[210px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0'
+                            ? '!h-[60px] w-full md:!w-[230px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0'
                             : 'max-md:!h-11 h-10 w-full md:w-[160px]'}
                           ${isFeaturedCharacter(names[item.key]) && item.isChar ? `theme-featured-character border-theme-accent ring-2 ring-theme-accent/30` : ''}
                           ${isFeaturedWeapon(names[item.key]) && !item.isChar ? 'text-theme-accent font-bold border-theme-accent' : ''}
@@ -447,6 +456,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                     </div>
                     <InputError id={`${theme}-${item.targetKey}-error`} message={inputErrors[item.targetKey]} />
                     {item.key === "cB" && <InputError id={`${theme}-cB-error`} message={inputErrors.cB} />}
+                    {item.key === "wB" && <InputError id={`${theme}-wB-error`} message={inputErrors.wB ? appearance.messages.duplicateWeapon : undefined} />}
                   </div>
                 ))}
                 <div className="col-span-full space-y-1 pt-1">
@@ -481,6 +491,11 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
             </CardContent>
           </Card>
 
+          {reportNeedsRecalculation && (
+            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800">
+              上次报告已失效，请检查武器选择并重新计算。
+            </p>
+          )}
           {report && reportTargets && (
             <div key={report.runId} ref={resultRef} className="space-y-6">
               <div className="motion-enter motion-burst text-center py-6 bg-white/70 dark:bg-black/50 backdrop-blur-sm rounded-2xl shadow-sm mx-auto max-w-sm" style={{ "--motion-i": 0 } as React.CSSProperties}>
@@ -630,26 +645,30 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
             </div>
           )}
 
-          <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md mt-8 motion-enter" style={{ "--motion-i": 2 } as React.CSSProperties}>
-            <CardContent className="p-6 flex flex-col items-center justify-center space-y-2 text-center">
-              <p className="text-lg font-bold text-zinc-700 dark:text-zinc-200 tracking-wide">
-                {appearance.messages.footer.title}
-              </p>
-              <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                {appearance.messages.footer.detail}
-              </p>
-              <svg 
-                className="w-8 h-8 text-theme-accent animate-bounce mt-2"
-                fill="none" 
-                stroke="currentColor" 
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-              </svg>
-            </CardContent>
-          </Card>
+          {footer && (
+            <>
+              <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md mt-8 motion-enter" style={{ "--motion-i": 2 } as React.CSSProperties}>
+                <CardContent className="p-6 flex flex-col items-center justify-center space-y-2 text-center">
+                  <p className="text-lg font-bold text-zinc-700 dark:text-zinc-200 tracking-wide">
+                    {footer.title}
+                  </p>
+                  <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    {footer.detail}
+                  </p>
+                  <svg
+                    className="w-8 h-8 text-theme-accent animate-bounce mt-2"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                  </svg>
+                </CardContent>
+              </Card>
 
-          <div className="h-[100vh] w-full bg-transparent pointer-events-none" />
+              <div className="h-[100vh] w-full bg-transparent pointer-events-none" />
+            </>
+          )}
 
         </div>
       </div>
@@ -658,6 +677,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
         showScrollTop={showScrollTop}
         onScrollTop={scrollToTop}
         onNextImage={handleNextImage}
+        showBackgroundSwitch={appearance.backgroundImages.length > 1}
       />
 
     </div>

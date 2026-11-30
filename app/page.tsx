@@ -2,25 +2,28 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { defaultTheme, enabledThemes } from "./components/theme-registry"
+import { enabledThemes } from "./components/theme-registry"
 import { getThemeStyle } from "./components/theme-config"
 import type { SimulatorTheme } from "./components/theme-types"
-import { SimulatorStateProvider } from "./components/simulator-state"
+import { SimulatorStateProvider, useSimulatorState } from "./components/simulator-state"
 import { SimulatorThemeToggle } from "./components/simulator-floating-controls"
 import { CitlaliInterface } from "./components/citlali-interface"
 
-type ThemeBackground = { images: [string, string]; active: 0 | 1 }
-
 export default function GenshinSimulatorPage() {
-  const [theme, setTheme] = useState<SimulatorTheme>(defaultTheme)
+  return <SimulatorStateProvider><SimulatorPage /></SimulatorStateProvider>
+}
+
+function SimulatorPage() {
+  const { theme, changeTheme, backgrounds, updateBackground, ready } = useSimulatorState()
   const [highlightCycle, setHighlightCycle] = useState(false)
-  const themeRef = useRef<SimulatorTheme>(defaultTheme)
+  const themeRef = useRef<SimulatorTheme>(theme)
   const switchSequence = useRef(0)
   const switchFrames = useRef<number[]>([])
-  const [backgrounds, setBackgrounds] = useState<Partial<Record<SimulatorTheme, ThemeBackground>>>({})
+  const switching = useRef(false)
 
   // Select menus render in a body portal, so they need the same variables on <html>.
   useLayoutEffect(() => {
+    themeRef.current = theme
     const root = document.documentElement
     const variables = Object.entries(getThemeStyle(theme))
     variables.forEach(([name, value]) => root.style.setProperty(name, String(value)))
@@ -40,7 +43,8 @@ export default function GenshinSimulatorPage() {
   }, [])
 
   const toggleTheme = useCallback((origin: { x: number; y: number }) => {
-    if (enabledThemes.length < 2) return
+    if (!ready || switching.current || enabledThemes.length < 2) return
+    switching.current = true
     const root = document.documentElement
     const otherThemes = enabledThemes.filter(candidate => candidate !== themeRef.current)
     let recentThemes: SimulatorTheme[] = []
@@ -65,7 +69,7 @@ export default function GenshinSimulatorPage() {
     // Suppress inside commit so the old view-transition snapshot keeps the featured highlight.
     const commit = () => {
       root.classList.add("theme-highlight-suppressed")
-      setTheme(nextTheme)
+      changeTheme(nextTheme)
       setHighlightCycle(current => !current)
     }
     const releaseHighlight = () => {
@@ -73,6 +77,7 @@ export default function GenshinSimulatorPage() {
         const secondFrame = window.requestAnimationFrame(() => {
           if (switchSequence.current === sequence) {
             root.classList.remove("theme-highlight-suppressed")
+            if (!root.classList.contains("theme-switching")) switching.current = false
           }
         })
         switchFrames.current.push(secondFrame)
@@ -98,24 +103,13 @@ export default function GenshinSimulatorPage() {
       releaseHighlight()
     })
     // A newer toggle skips this transition; only the latest one may clear the flag.
-    transition.finished.finally(() => {
-      if (switchSequence.current === sequence) root.classList.remove("theme-switching")
-    })
-  }, [])
-
-  const updateBackground = useCallback((backgroundTheme: SimulatorTheme, background: string) => {
-    setBackgrounds(current => {
-      const currentTheme = current[backgroundTheme]
-      if (currentTheme?.images[currentTheme.active] === background) return current
-      if (!currentTheme) {
-        return { ...current, [backgroundTheme]: { images: [background, ""], active: 0 } }
+    transition.finished.catch(() => {}).finally(() => {
+      if (switchSequence.current === sequence) {
+        root.classList.remove("theme-switching")
+        switching.current = false
       }
-      const nextLayer: 0 | 1 = currentTheme.active === 0 ? 1 : 0
-      const nextImages: [string, string] = [...currentTheme.images]
-      nextImages[nextLayer] = background
-      return { ...current, [backgroundTheme]: { images: nextImages, active: nextLayer } }
     })
-  }, [])
+  }, [changeTheme, ready])
 
   const handleBackgroundChange = useCallback((background: string) => {
     updateBackground(theme, background)
@@ -123,7 +117,6 @@ export default function GenshinSimulatorPage() {
   const activeBackground = backgrounds[theme]
 
   return (
-    <SimulatorStateProvider>
       <div
         className="simulator-theme-root"
         style={getThemeStyle(theme)}
@@ -149,8 +142,7 @@ export default function GenshinSimulatorPage() {
         currentBackground={activeBackground ? activeBackground.images[activeBackground.active] : ""}
         onBackgroundChange={handleBackgroundChange}
       />
-      <SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={enabledThemes.length < 2} />
+      <SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={!ready || enabledThemes.length < 2} />
       </div>
-    </SimulatorStateProvider>
   )
 }

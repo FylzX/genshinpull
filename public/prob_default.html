@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>原神抽卡计算器概率说明</title>
+  <style>
+    body { max-width: 800px; margin: 0 auto; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; line-height: 1.8; color: #27272a; background: #f8fcfe; }
+    h1, h2 { color: #087f9a; line-height: 1.4; }
+    h2 { margin-top: 32px; }
+    a { color: #087f9a; }
+    li { margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>概率与估算说明</h1>
+  <h2>成功率如何得到</h2>
+  <p>每次计算模拟 100000 条抽卡路径。每条路径从填写的卡池状态开始，持续抽取直到全部目标完成，再统计预算能支付完整路径的样本比例。</p>
+  <p>关闭星辉返还时，按总抽数与预算比较。开启后，仅将此前已到账的星辉用于支付后续抽取，并以每条路径所需的最低起始抽数与预算比较。</p>
+
+  <h2>重复计算为什么会变化</h2>
+  <p>每次计算都会重新抽样。在成功率约为 50% 时，100000 次模拟的统计标准误约为 0.16 个百分点。这个数值描述抽样波动，返还模型和概率规则的近似也会影响结果。</p>
+
+  <h2>结果的适用范围</h2>
+  <ul>
+    <li>捕获明光采用可设置初始计数的计数模型，武器定轨采用 1 点命定值模型。</li>
+    <li>双武器需要自行选择同池或分期计算，计算器不查询实际卡池安排。</li>
+    <li>星辉返还没有逐一追踪所有角色和武器的已有持有情况，结果属于近似估算。</li>
+    <li>分布图和分位点使用总抽数。含星辉的预算线采用平均返还率估算，成功率按每条路径的实际到账顺序判断。</li>
+    <li>样本最小、最大抽数仅表示本轮模拟所观察到的范围。</li>
+  </ul>
+  <p><a href="/readme_default.html">查看使用说明</a> · <a href="/">返回计算器</a></p>
+</body>
+</html>
