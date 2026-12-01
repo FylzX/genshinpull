@@ -9,6 +9,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 
 import avatarData from "../avatar.json"
 import weapons from "../weapon.json"
+import weaponIcons from "../weapon-icons.json"
 import characterElements from "../character-elements.json"
 import { CalculateButton } from "./calculate-button"
 import { CapturingRadianceInput } from "./capturing-radiance-input"
@@ -364,28 +365,23 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                           aria-describedby={inputErrors[item.key as "cB" | "wB"] ? `${theme}-${item.key}-error` : undefined}
                           className={`
                           bg-white/50 dark:bg-black/50 transition-all text-left
-                          ${item.isChar
-                            ? '!h-[60px] w-full md:!w-[230px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0'
-                            : 'max-md:!h-11 h-10 w-full md:w-[160px]'}
+                          !h-[60px] w-full md:!w-[230px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0
                           ${isFeaturedCharacter(names[item.key]) && item.isChar ? `theme-featured-character border-theme-accent ring-2 ring-theme-accent/30` : ''}
                           ${isFeaturedWeapon(names[item.key]) && !item.isChar ? 'text-theme-accent font-bold border-theme-accent' : ''}
                         `}>
                           <SelectValue />
                         </SelectTrigger>
                         
-                        <SelectContent 
-                          className={item.isChar 
-                            ? "w-[92vw] max-w-[900px] max-h-[50vh] overflow-y-auto overscroll-contain touch-pan-y bg-white/30 dark:bg-black/30 backdrop-blur-xl border border-white/40 shadow-2xl rounded-2xl p-2 sm:p-4"
-                            : ""
-                          }
+                        <SelectContent
+                          className="w-[92vw] max-w-[900px] max-h-[50vh] overflow-y-auto overscroll-contain touch-pan-y bg-white/30 dark:bg-black/30 backdrop-blur-xl border border-white/40 shadow-2xl rounded-2xl p-2 sm:p-4"
                         >
-                          <div className={item.isChar ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3" : ""}>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-3">
                             {item.list.map((name, index) => {
-                              if (item.isChar) {
-                                const charInfo = avatarData.find(a => a.zh === name);
+                                const charInfo = item.isChar ? avatarData.find(a => a.zh === name) : undefined;
+                                const icon = item.isChar ? charInfo?.icon : (weaponIcons as Record<string, string>)[name];
                                 const element = charInfo?.en ? getCharacterElement(charInfo.en) : undefined;
                                 const elementColor = element ? ELEMENT_COLORS[element] : undefined;
-                                const featured = isFeaturedCharacter(name);
+                                const featured = item.isChar ? isFeaturedCharacter(name) : isFeaturedWeapon(name);
                                 return (
                                   <SelectItem 
                                     key={name} 
@@ -395,20 +391,20 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                                       motion-pop group relative !p-[6px] rounded-xl cursor-pointer transition-all duration-300 [&>span:last-child]:w-full
                                       [&>span.absolute]:hidden
                                       ${featured
-                                        ? 'theme-featured-character bg-theme-accent/30 hover:bg-theme-hover-surface border-2 border-theme-accent'
+                                        ? `${item.isChar ? 'theme-featured-character ' : ''}bg-theme-accent/30 hover:bg-theme-hover-surface border-2 border-theme-accent`
                                         : 'bg-white/40 dark:bg-zinc-800/40 hover:bg-white dark:hover:bg-zinc-700 border border-white/50'}
                                     `}
                                   >
                                     <div className="flex w-full min-w-0 items-center gap-1.5 overflow-hidden sm:gap-3 sm:pr-1">
-                                      <div data-avatar-container className="w-9 h-9 sm:w-[44px] sm:h-[44px] rounded-md overflow-hidden flex-shrink-0 shadow-sm border border-zinc-300/80 dark:border-zinc-600/80 flex items-center justify-center bg-white/50 dark:bg-zinc-800/50 transition-all">
-                                        {charInfo?.icon ? (
+                                      <div data-avatar-container={item.isChar || undefined} data-weapon-icon-container={!item.isChar || undefined} className="w-9 h-9 sm:w-[44px] sm:h-[44px] rounded-md overflow-hidden flex-shrink-0 shadow-sm border border-zinc-300/80 dark:border-zinc-600/80 flex items-center justify-center bg-white/50 dark:bg-zinc-800/50 transition-all">
+                                        {icon ? (
                                           // eslint-disable-next-line @next/next/no-img-element
-                                          <img src={charInfo.icon} alt={name} className="w-full h-full object-cover" />
+                                          <img src={icon} alt={item.isChar ? name : ""} className={`w-full h-full ${item.isChar ? 'object-cover' : 'object-contain'}`} />
                                         ) : (
                                           <div className="w-full h-full bg-zinc-300 dark:bg-zinc-700" />
                                         )}
                                       </div>
-                                      <span className={`text-sm sm:text-[15px] text-left font-bold block whitespace-nowrap truncate flex-1 min-w-0 ${featured ? `${THEME_ACCENT_TEXT} ${THEME_ACCENT_HOVER_TEXT}` : 'text-zinc-800 dark:text-zinc-200'}`}>
+                                      <span className={`text-sm sm:text-[15px] text-left font-bold block flex-1 min-w-0 ${item.isChar ? 'whitespace-nowrap truncate' : 'whitespace-normal leading-snug'} ${featured ? `${THEME_ACCENT_TEXT} ${THEME_ACCENT_HOVER_TEXT}` : 'text-zinc-800 dark:text-zinc-200'}`}>
                                         {name}
                                       </span>
                                       {element && (
@@ -432,13 +428,6 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                                     </div>
                                   </SelectItem>
                                 )
-                              } else {
-                                return (
-                                  <SelectItem key={name} value={name} className={isFeaturedWeapon(name) ? 'text-theme-accent font-bold bg-theme-accent/20' : ''}>
-                                    {name}
-                                  </SelectItem>
-                                )
-                              }
                             })}
                           </div>
                         </SelectContent>
@@ -450,9 +439,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                         onValueChange={value => setTargets(previous => ({ ...previous, [item.targetKey]: value }))}
                         aria-invalid={!!inputErrors[item.targetKey]}
                         aria-describedby={inputErrors[item.targetKey] ? `${theme}-${item.targetKey}-error` : undefined}
-                        className={item.isChar
-                          ? "!h-[60px] !w-[60px] rounded-xl bg-white/50 text-center text-lg font-semibold dark:bg-black/50"
-                          : "w-16 bg-white/50 dark:bg-black/50"} />
+                        className="!h-[60px] !w-[60px] rounded-xl bg-white/50 text-center text-lg font-semibold dark:bg-black/50" />
                     </div>
                     <InputError id={`${theme}-${item.targetKey}-error`} message={inputErrors[item.targetKey]} />
                     {item.key === "cB" && <InputError id={`${theme}-cB-error`} message={inputErrors.cB} />}

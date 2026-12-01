@@ -1,6 +1,10 @@
 import type { CSSProperties } from "react"
 import backgrounds from "../background.json"
 
+// 主主题：用于首次访问或没有有效主题记录时；已有访问记录优先恢复。
+// 可选 "default"、"citlali"、"odette"；指定未启用的主题时回退到 "default"。
+export const primaryTheme: SimulatorTheme = "citlali"
+
 type ThemeConfig = {
   enabled: boolean
   colors: {
