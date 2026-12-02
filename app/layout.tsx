@@ -14,7 +14,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: "PullCalculator",
-  description: "祝你十连三金!",
+  description: "原神抽卡成功率计算器 by FylzX",
 };
 
 export default function RootLayout({
