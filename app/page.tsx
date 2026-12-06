@@ -6,7 +6,7 @@ import { enabledThemes } from "./components/theme-registry"
 import { getThemeStyle } from "./components/theme-config"
 import type { SimulatorTheme } from "./components/theme-types"
 import { SimulatorStateProvider, useSimulatorState } from "./components/simulator-state"
-import { SimulatorThemeToggle } from "./components/simulator-floating-controls"
+import { DarkModeToggle, SimulatorThemeToggle } from "./components/simulator-floating-controls"
 import { CitlaliInterface } from "./components/citlali-interface"
 
 export default function GenshinSimulatorPage() {
@@ -142,7 +142,10 @@ function SimulatorPage() {
         currentBackground={activeBackground ? activeBackground.images[activeBackground.active] : ""}
         onBackgroundChange={handleBackgroundChange}
       />
-      <SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={!ready || enabledThemes.length < 2} />
+      <div className="fixed bottom-6 right-3 sm:right-6 z-40 flex gap-2">
+        <DarkModeToggle />
+        <SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={!ready || enabledThemes.length < 2} />
+      </div>
       </div>
   )
 }

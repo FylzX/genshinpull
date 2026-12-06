@@ -14,6 +14,8 @@ type ThemeConfig = {
     accentHoverForeground: string
     accentSurface: string
     accentSurfaceDark50: string
+    // Card background in dark mode.
+    night: string
     chartStart: string
     chartMiddle: string
     chartEnd: string
@@ -49,6 +51,7 @@ export const themeConfig = {
       accentHoverForeground: "rgb(24, 24, 27)",
       accentSurface: "#e0fbff",
       accentSurfaceDark50: "rgba(18, 59, 74, 0.5)",
+      night: "#09090b",
       chartStart: "#18b9e0",
       chartMiddle: "#70dcf3",
       chartEnd: "#b8eff8",
@@ -76,17 +79,19 @@ export const themeConfig = {
   },
   citlali: {
     enabled: true,
+    // Rose leads, lavender and sky follow it in the chart, plum anchors dark mode.
     colors: {
-      accent: "#FFB7C5",
-      accentHover: "#ff9eb2",
-      accentHoverSurface: "#FFB7C5",
-      accentHoverForeground: "#ffffff",
-      accentSurface: "#fff0f5",
-      accentSurfaceDark50: "rgba(42, 26, 32, 0.5)",
-      chartStart: "#f1aec9",
-      chartMiddle: "#fcccee",
-      chartEnd: "#92e7ef",
-      chartCursor: "#FFB7C5",
+      accent: "#E08EB9",
+      accentHover: "#B99DDA",
+      accentHoverSurface: "#E9B8D9",
+      accentHoverForeground: "#39304F",
+      accentSurface: "#F6E6F1",
+      accentSurfaceDark50: "rgba(119, 121, 198, 0.2)",
+      night: "#39304F",
+      chartStart: "#E08EB9",
+      chartMiddle: "#B99DDA",
+      chartEnd: "#83B8DC",
+      chartCursor: "#7779C6",
     },
     featuredCharacter: "茜特菈莉",
     featuredWeapon: "祭星者之望",
@@ -120,6 +125,7 @@ export const themeConfig = {
       accentHoverForeground: "rgb(24, 24, 27)",
       accentSurface: "#e0fbff",
       accentSurfaceDark50: "rgba(18, 59, 74, 0.5)",
+      night: "#09090b",
       chartStart: "#f1aec9",
       chartMiddle: "#fcccee",
       chartEnd: "#92e7ef",
@@ -161,6 +167,7 @@ export function getThemeStyle(theme: SimulatorTheme): CSSProperties {
     "--theme-accent-hover-foreground": colors.accentHoverForeground,
     "--theme-accent-surface": colors.accentSurface,
     "--theme-accent-surface-dark-50": colors.accentSurfaceDark50,
+    "--theme-night": colors.night,
     "--motion-accent": colors.accent,
   } as CSSProperties
 }

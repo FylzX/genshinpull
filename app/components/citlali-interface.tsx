@@ -226,7 +226,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
         <div className="bg-white/95 dark:bg-zinc-900 border shadow-xl p-3 rounded-md">
           <p className="font-bold text-zinc-700 dark:text-zinc-200">{payload[0].payload.范围}</p>
           <p className="text-theme-accent font-black text-lg">落入人数: {payload[0].value.toLocaleString()} 次</p>
-          <p className="text-sm text-zinc-500">占比: {(payload[0].value / simCount * 100).toFixed(2)}%</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">占比: {(payload[0].value / simCount * 100).toFixed(2)}%</p>
         </div>
       );
     }
@@ -258,7 +258,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
             probHref={appearance.probabilityHref}
           />
           {saveFailed && (
-            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800">
+            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800 dark:bg-theme-night/90 dark:text-amber-300">
               浏览器未能保存本次记录，下次打开可能无法恢复。
             </p>
           )}
@@ -368,7 +368,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 {fields.map(item => (
                   <div key={item.key} className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
-                      <Label htmlFor={`${theme}-${item.targetKey}`} className="text-zinc-500">{item.label} 目标</Label>
+                      <Label htmlFor={`${theme}-${item.targetKey}`} className="text-zinc-500 dark:text-zinc-400">{item.label} 目标</Label>
                       <span aria-live="polite" className={`rounded-full px-2 text-xs leading-[14px] font-bold ${targets[item.targetKey] > 0 ? "bg-theme-accent/25 text-theme-ink" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>
                         {describeCopies(targets[item.targetKey], item.isChar)}
                       </span>
@@ -480,20 +480,20 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
           </Card>
 
           {reportNeedsRecalculation && (
-            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800">
+            <p role="status" className="rounded-xl bg-white/90 p-3 text-sm text-amber-800 dark:bg-theme-night/90 dark:text-amber-300">
               上次报告已失效，请检查武器选择并重新计算。
             </p>
           )}
           {report && reportTargets && (
             <div key={report.runId} ref={resultRef} className="space-y-6">
-              <div className="motion-enter motion-burst text-center py-6 bg-white/70 dark:bg-black/50 backdrop-blur-sm rounded-2xl shadow-sm mx-auto max-w-sm" style={{ "--motion-i": 0 } as React.CSSProperties}>
+              <div className="motion-enter motion-burst text-center py-6 bg-white/70 dark:bg-theme-night/70 backdrop-blur-sm rounded-2xl shadow-sm mx-auto max-w-sm" style={{ "--motion-i": 0 } as React.CSSProperties}>
                 
                 {/* 使用动画组件展示成功率 */}
                 <h2 className={`text-6xl font-black tracking-tighter ${report.prob > 0.5 ? 'text-green-500' : 'text-orange-500'} drop-shadow-md`}>
                   <AnimatedPercentage value={report.prob * 100} />
                 </h2>
 
-                <p className="text-zinc-600 font-bold mt-2">预计成功率</p>
+                <p className="text-zinc-600 dark:text-zinc-300 font-bold mt-2">预计成功率</p>
                 {reportTargets.weapA > 0 && reportTargets.weapB > 0 && (
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
                     {(reportTargets.sameWeaponBanner ?? true) ? "双武器按同池计算" : "双武器分期计算，先抽齐 A，再抽齐 B"}
@@ -510,7 +510,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 <CardHeader>
                   <CardTitle className="flex justify-between items-end">
                     <span>抽卡消耗分布图</span>
-                    <span className="text-sm font-normal text-zinc-500">
+                    <span className="text-sm font-normal text-zinc-500 dark:text-zinc-400">
                       样本最小抽数: <b className="text-theme-accent">{report.pulls[0]}抽</b> ｜ 样本最大抽数: <b className="text-orange-500">{report.pulls[report.pulls.length-1]}抽</b>
                     </span>
                   </CardTitle>
@@ -559,10 +559,10 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 <Card className="glass-panel">
                   <CardHeader><CardTitle>抽数分位点</CardTitle></CardHeader>
                   <CardContent>
-                    <Table className="bg-white/40 rounded-md overflow-hidden">
+                    <Table className="bg-white/40 dark:bg-black/20 rounded-md overflow-hidden">
                       <TableHeader><TableRow><TableHead>消耗抽数</TableHead><TableHead>累积成功率</TableHead></TableRow></TableHeader>
                       <TableBody>
-                        <TableRow className="bg-theme-surface/80 font-bold text-theme-accent">
+                        <TableRow className="bg-theme-surface/80 dark:bg-theme-surface-dark font-bold text-theme-accent">
                           <TableCell>{report.pulls[0]} 抽</TableCell><TableCell>样本最小抽数</TableCell>
                         </TableRow>
                         {[0.1, 0.3, 0.5, 0.7, 0.9, 0.99].map(p => (
@@ -571,7 +571,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                             <TableCell>前 {p * 100}% 水平</TableCell>
                           </TableRow>
                         ))}
-                        <TableRow className="bg-theme-surface/80 font-bold text-theme-accent">
+                        <TableRow className="bg-theme-surface/80 dark:bg-theme-surface-dark font-bold text-theme-accent">
                           <TableCell>{report.pulls[report.pulls.length - 1]} 抽</TableCell><TableCell>样本最大抽数</TableCell>
                         </TableRow>
                       </TableBody>
@@ -583,13 +583,13 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                   <CardHeader><CardTitle>期望报告</CardTitle></CardHeader>
                   <CardContent className="bg-zinc-100/50 dark:bg-zinc-900/50 rounded-lg p-6 font-mono text-sm space-y-3 leading-relaxed border border-zinc-200/50">
                     <p>模拟平均总消耗: <span className="text-theme-accent font-bold text-base">{report.avgPulls.toFixed(1)} 抽</span></p>
-                    <p>白板理论总期望: {report.theoryAvg.toFixed(1)} 抽 <span className="text-xs text-zinc-500">(0垫0保底对比参考)</span></p>
+                    <p>白板理论总期望: {report.theoryAvg.toFixed(1)} 抽 <span className="text-xs text-zinc-500 dark:text-zinc-400">(0垫0保底对比参考)</span></p>
                     <p>每金平均成本: {(report.avgPulls / report.totalTargets).toFixed(1)} 抽</p>
                     <div className="h-px bg-zinc-300 dark:bg-zinc-700 my-4" />
                     <p>平均星辉返还: {report.avgDust.toFixed(1)}</p>
                     <p>平均粉球返还: {report.avgBallsBack} 抽 (约计)</p>
                     <p className="text-lg pt-3">平均净消耗(近似): <br/><span className="text-theme-accent font-bold text-2xl">{report.netCost.toFixed(1)} 抽</span></p>
-                    <p className="pt-2 text-zinc-600">
+                    <p className="pt-2 text-zinc-600 dark:text-zinc-300">
                       目标: {reportTargets.charA > 0 && <span className={isFeaturedCharacter(report.input.names.cA) ? `${THEME_ACCENT_TEXT} font-bold` : ''}>{report.input.names.cA} ×{reportTargets.charA} </span>}
                       {reportTargets.charB > 0 && <span className={isFeaturedCharacter(report.input.names.cB) ? `${THEME_ACCENT_TEXT} font-bold` : ''}>{report.input.names.cB} ×{reportTargets.charB} </span>}
                       {reportTargets.weapA > 0 && <span className={isFeaturedWeapon(report.input.names.wA) ? 'text-theme-accent font-bold' : ''}>{report.input.names.wA} ×{reportTargets.weapA} </span>}
@@ -603,7 +603,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 <CardHeader><CardTitle>详细收获组合分布</CardTitle></CardHeader>
                 <CardContent className="bg-white/40 dark:bg-zinc-900/40 p-6 rounded-lg font-sans text-base space-y-2 border border-zinc-200/50">
                   {report.topCombos.map(([key, count]: [string, number], idx: number) => {
-                    if (key === "none") return <div key={idx}>未获得任何目标物品 | <span className="text-zinc-500">{(count/simCount*100).toFixed(2)}%</span></div>;
+                    if (key === "none") return <div key={idx}>未获得任何目标物品 | <span className="text-zinc-500 dark:text-zinc-400">{(count/simCount*100).toFixed(2)}%</span></div>;
                     
                     const parts = key.split('|').map(p => {
                       const[k, v] = p.split(':');
@@ -624,7 +624,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                     return (
                       <div key={idx} className="flex items-center gap-2">
                         {(parts as React.ReactNode[]).reduce((prev, curr) => [prev, ', ', curr])}
-                        <span className="text-zinc-500 ml-2">|  {(count/simCount*100).toFixed(2)}%</span>
+                        <span className="text-zinc-500 dark:text-zinc-400 ml-2">|  {(count/simCount*100).toFixed(2)}%</span>
                       </div>
                     )
                   })}
