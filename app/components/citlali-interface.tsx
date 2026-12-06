@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, type ReactNode } from "react"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -13,7 +13,7 @@ import weaponIcons from "../weapon-icons.json"
 import characterElements from "../character-elements.json"
 import { CalculateButton } from "./calculate-button"
 import { CapturingRadianceInput } from "./capturing-radiance-input"
-import { NumberInput } from "./number-input"
+import { NumberInput, StepperInput } from "./number-input"
 import { SimulatorFloatingControls } from "./simulator-floating-controls"
 import { SimulatorHeader } from "./simulator-header"
 import { themeConfig } from "./theme-config"
@@ -88,6 +88,34 @@ function AnimatedPercentage({ value }: { value: number }) {
 
 function InputError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={id} role="alert" className="text-sm text-red-700 dark:text-red-300">{message}</p> : null
+}
+
+// Copies to constellation / refinement, assuming none owned yet.
+const describeCopies = (copies: number, isChar: boolean) => {
+  if (!Number.isSafeInteger(copies) || copies <= 0) return "不抽"
+  return isChar
+    ? copies > 7 ? "满命+" : `${copies - 1}命`
+    : copies > 5 ? "满精+" : `精${copies}`
+}
+
+// The whole card toggles the checkbox, so players don't have to hit the box itself.
+function OptionToggle({ id, checked, onChange, label, description, className = "" }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; description?: ReactNode; className?: string }) {
+  return (
+    <label htmlFor={id} className={`flex w-fit cursor-pointer items-start gap-2 rounded-xl border px-3 py-1 transition-colors ${checked ? "border-theme-accent bg-theme-accent/15" : "border-zinc-200 bg-white/60 hover:border-theme-accent/60 dark:border-zinc-700 dark:bg-black/30"} ${className}`}>
+      <input
+        type="checkbox"
+        id={id}
+        checked={checked}
+        onChange={event => onChange(event.target.checked)}
+        aria-describedby={description ? `${id}-help` : undefined}
+        className="simulator-checkbox mt-px size-5 shrink-0 cursor-pointer rounded-sm accent-theme-accent"
+      />
+      <span>
+        <span className="block font-bold text-zinc-700 select-none dark:text-zinc-300">{label}</span>
+        {description && <span id={`${id}-help`} className="block text-sm text-zinc-600 dark:text-zinc-300">{description}</span>}
+      </span>
+    </label>
+  )
 }
 
 export function CitlaliInterface({ theme, currentBackground, onBackgroundChange }: SimulatorThemeProps) {
@@ -234,7 +262,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
               浏览器未能保存本次记录，下次打开可能无法恢复。
             </p>
           )}
-          <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md motion-enter" style={{ "--motion-i": 1 } as React.CSSProperties}>
+          <Card className="glass-panel motion-enter" style={{ "--motion-i": 1 } as React.CSSProperties}>
             <CardHeader><CardTitle>设定目标与卡池状态</CardTitle></CardHeader>
             <CardContent className="flex flex-col gap-6">
               <div className="flex flex-col">
@@ -244,7 +272,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                       <Label htmlFor={`${theme}-fates`} className="font-bold text-zinc-700 dark:text-zinc-300">已有粉球:</Label>
                       <NumberInput id={`${theme}-fates`} min={0} value={fates} onValueChange={setFates}
                         aria-invalid={!!inputErrors.fates} aria-describedby={inputErrors.fates ? `${theme}-fates-error` : undefined}
-                        className="w-28 bg-white/50 dark:bg-black/50" />
+                        className="w-28 bg-white/80 dark:bg-black/40" />
                     </div>
                     <InputError id={`${theme}-fates-error`} message={inputErrors.fates} />
                   </div>
@@ -254,23 +282,12 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                       <Label htmlFor={`${theme}-primos`} className="font-bold text-zinc-700 dark:text-zinc-300">已有原石:</Label>
                       <NumberInput id={`${theme}-primos`} min={0} value={primos} onValueChange={setPrimos}
                         aria-invalid={!!inputErrors.primos} aria-describedby={inputErrors.primos ? `${theme}-primos-error` : undefined}
-                        className="w-28 bg-white/50 dark:bg-black/50" />
+                        className="w-28 bg-white/80 dark:bg-black/40" />
                     </div>
                     <InputError id={`${theme}-primos-error`} message={inputErrors.primos} />
                   </div>
                   
-                  <div className="flex items-center space-x-2 border-zinc-300 dark:border-zinc-700">
-                    <input 
-                      type="checkbox" 
-                      id={`${theme}-use-starglitter`} 
-                      checked={useStarglitter}
-                      onChange={(e) => setUseStarglitter(e.target.checked)}
-                      className="simulator-checkbox w-5 h-5 accent-theme-accent cursor-pointer rounded-sm"
-                    />
-                    <Label htmlFor={`${theme}-use-starglitter`} className="cursor-pointer font-bold text-zinc-700 dark:text-zinc-300 select-none">
-                      算上返还星辉(近似)
-                    </Label>
-                  </div>
+                  <OptionToggle id={`${theme}-use-starglitter`} checked={useStarglitter} onChange={setUseStarglitter} label="算上返还星辉(近似)" />
 
                   <CalculateButton loading={loading} onClick={startSim} className="hidden md:inline-flex" />
                 </div>
@@ -339,24 +356,23 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                   onValueChange={value => setTargets(previous => ({ ...previous, initialCharCounter: value }))}
                 />
 
-                <div className="flex items-center space-x-2 md:pl-4 md:border-l border-theme-accent/40">
-                  <input 
-                    type="checkbox" 
-                    id={`${theme}-char-guaranteed`} 
-                    checked={targets.isCharGuaranteed}
-                    onChange={(e) => setTargets({...targets, isCharGuaranteed: e.target.checked})}
-                    className="simulator-checkbox w-5 h-5 accent-theme-accent cursor-pointer rounded-sm"
-                  />
-                  <Label htmlFor={`${theme}-char-guaranteed`} className="cursor-pointer font-bold text-theme-accent select-none">
-                    下一个角色必定UP (大保底)
-                  </Label>
-                </div>
+                <OptionToggle
+                  id={`${theme}-char-guaranteed`}
+                  checked={!!targets.isCharGuaranteed}
+                  onChange={checked => setTargets(previous => ({ ...previous, isCharGuaranteed: checked }))}
+                  label="下一个角色必定UP (大保底)"
+                />
               </div>
 
               <div className="grid grid-cols-1 justify-start gap-y-2 border-t border-zinc-200/50 pt-5 md:grid-cols-2 lg:grid-cols-[max-content_max-content] lg:gap-x-6">
                 {fields.map(item => (
                   <div key={item.key} className="flex flex-col gap-2">
-                    <Label htmlFor={`${theme}-${item.targetKey}`} className="text-zinc-500">{item.label} 目标</Label>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor={`${theme}-${item.targetKey}`} className="text-zinc-500">{item.label} 目标</Label>
+                      <span aria-live="polite" className={`rounded-full px-2 text-xs leading-[14px] font-bold ${targets[item.targetKey] > 0 ? "bg-theme-accent/25 text-theme-ink" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>
+                        {describeCopies(targets[item.targetKey], item.isChar)}
+                      </span>
+                    </div>
                     <div className="flex w-full items-center gap-2">
                       <Select value={names[item.key]} onValueChange={value => setNames(previous => ({ ...previous, [item.key]: value }))}>
                         <SelectTrigger
@@ -364,8 +380,8 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                           aria-invalid={!!inputErrors[item.key as "cB" | "wB"]}
                           aria-describedby={inputErrors[item.key as "cB" | "wB"] ? `${theme}-${item.key}-error` : undefined}
                           className={`
-                          bg-white/50 dark:bg-black/50 transition-all text-left
-                          !h-[60px] w-full md:!w-[230px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0
+                          bg-white/80 dark:bg-black/40 transition-all text-left
+                          !h-[60px] min-w-0 w-full md:!w-[230px] rounded-xl [&>span]:!line-clamp-none [&>span]:flex [&>span]:items-center [&>span]:flex-1 [&>span]:min-w-0
                           ${isFeaturedCharacter(names[item.key]) && item.isChar ? `theme-featured-character border-theme-accent ring-2 ring-theme-accent/30` : ''}
                           ${isFeaturedWeapon(names[item.key]) && !item.isChar ? 'text-theme-accent font-bold border-theme-accent' : ''}
                         `}>
@@ -433,42 +449,27 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                         </SelectContent>
 
                       </Select>
-                      <NumberInput
-                        id={`${theme}-${item.targetKey}`} min={0}
+                      <StepperInput
+                        id={`${theme}-${item.targetKey}`} min={0} label={`${item.label}数量`}
                         value={targets[item.targetKey]}
                         onValueChange={value => setTargets(previous => ({ ...previous, [item.targetKey]: value }))}
                         aria-invalid={!!inputErrors[item.targetKey]}
                         aria-describedby={inputErrors[item.targetKey] ? `${theme}-${item.targetKey}-error` : undefined}
-                        className="!h-[60px] !w-[60px] rounded-xl bg-white/50 text-center text-lg font-semibold dark:bg-black/50" />
+                        className="!h-[60px] w-[7.5rem] shrink-0" />
                     </div>
                     <InputError id={`${theme}-${item.targetKey}-error`} message={inputErrors[item.targetKey]} />
                     {item.key === "cB" && <InputError id={`${theme}-cB-error`} message={inputErrors.cB} />}
                     {item.key === "wB" && <InputError id={`${theme}-wB-error`} message={inputErrors.wB ? appearance.messages.duplicateWeapon : undefined} />}
                   </div>
                 ))}
-                <div className="col-span-full space-y-1 pt-1">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      id={`${theme}-same-weapon-banner`}
-                      checked={sameWeaponBanner}
-                      onChange={event => {
-                        const checked = event.target.checked;
-                        setTargets(previous => ({ ...previous, sameWeaponBanner: checked }));
-                      }}
-                      aria-describedby={`${theme}-same-weapon-banner-help`}
-                      className="simulator-checkbox w-5 h-5 shrink-0 accent-theme-accent cursor-pointer rounded-sm"
-                    />
-                    <Label htmlFor={`${theme}-same-weapon-banner`} className="cursor-pointer font-semibold text-zinc-700 dark:text-zinc-300">
-                      武器 A 与武器 B 为同一期限定武器
-                    </Label>
-                  </div>
-                  <p id={`${theme}-same-weapon-banner-help`} className="pl-7 text-sm text-zinc-600 dark:text-zinc-300">
-                    {sameWeaponBanner
-                      ? "定轨 A 时抽到 B, 计入 B 的目标"
-                      : "先抽 A, 再抽 B, 歪出的武器不计入目标"}
-                  </p>
-                </div>
+                <OptionToggle
+                  id={`${theme}-same-weapon-banner`}
+                  checked={sameWeaponBanner}
+                  onChange={checked => setTargets(previous => ({ ...previous, sameWeaponBanner: checked }))}
+                  label="武器 A 与武器 B 为同一期限定武器"
+                  description={sameWeaponBanner ? "定轨 A 时抽到 B, 计入 B 的目标" : "先抽 A, 再抽 B, 歪出的武器不计入目标"}
+                  className="col-span-full"
+                />
                 {inputErrors.targets && (
                   <div className="col-span-full"><InputError id={`${theme}-targets-error`} message={inputErrors.targets} /></div>
                 )}
@@ -505,7 +506,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 )}
               </div>
 
-              <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md w-full motion-enter" style={{ "--motion-i": 1 } as React.CSSProperties}>
+              <Card className="glass-panel w-full motion-enter" style={{ "--motion-i": 1 } as React.CSSProperties}>
                 <CardHeader>
                   <CardTitle className="flex justify-between items-end">
                     <span>抽卡消耗分布图</span>
@@ -555,7 +556,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
               </Card>
 
               <div className="grid md:grid-cols-2 gap-6 motion-enter" style={{ "--motion-i": 2 } as React.CSSProperties}>
-                <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md">
+                <Card className="glass-panel">
                   <CardHeader><CardTitle>抽数分位点</CardTitle></CardHeader>
                   <CardContent>
                     <Table className="bg-white/40 rounded-md overflow-hidden">
@@ -578,7 +579,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                   </CardContent>
                 </Card>
 
-                <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md">
+                <Card className="glass-panel">
                   <CardHeader><CardTitle>期望报告</CardTitle></CardHeader>
                   <CardContent className="bg-zinc-100/50 dark:bg-zinc-900/50 rounded-lg p-6 font-mono text-sm space-y-3 leading-relaxed border border-zinc-200/50">
                     <p>模拟平均总消耗: <span className="text-theme-accent font-bold text-base">{report.avgPulls.toFixed(1)} 抽</span></p>
@@ -598,7 +599,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                 </Card>
               </div>
 
-              <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md mt-6 motion-enter" style={{ "--motion-i": 3 } as React.CSSProperties}>
+              <Card className="glass-panel mt-6 motion-enter" style={{ "--motion-i": 3 } as React.CSSProperties}>
                 <CardHeader><CardTitle>详细收获组合分布</CardTitle></CardHeader>
                 <CardContent className="bg-white/40 dark:bg-zinc-900/40 p-6 rounded-lg font-sans text-base space-y-2 border border-zinc-200/50">
                   {report.topCombos.map(([key, count]: [string, number], idx: number) => {
@@ -634,7 +635,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
 
           {footer && (
             <>
-              <Card className="shadow-lg border-white/50 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md mt-8 motion-enter" style={{ "--motion-i": 2 } as React.CSSProperties}>
+              <Card className="glass-panel mt-8 motion-enter" style={{ "--motion-i": 2 } as React.CSSProperties}>
                 <CardContent className="p-6 flex flex-col items-center justify-center space-y-2 text-center">
                   <p className="text-lg font-bold text-zinc-700 dark:text-zinc-200 tracking-wide">
                     {footer.title}
