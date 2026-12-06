@@ -141,8 +141,8 @@ function SimulatorPage() {
         theme={theme}
         currentBackground={activeBackground ? activeBackground.images[activeBackground.active] : ""}
         onBackgroundChange={handleBackgroundChange}
-        themeToggle={<SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={!ready || enabledThemes.length < 2} />}
       />
+      <SimulatorThemeToggle onToggleTheme={toggleTheme} disabled={!ready || enabledThemes.length < 2} />
       </div>
   )
 }
