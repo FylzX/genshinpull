@@ -11,9 +11,10 @@ type CalculateButtonProps = {
   loading: boolean
   onClick: () => void | Promise<void>
   className?: string
+  type?: "button" | "submit"
 }
 
-export function CalculateButton({ loading, onClick, className }: CalculateButtonProps) {
+export function CalculateButton({ loading, onClick, className, type = "button" }: CalculateButtonProps) {
   const [prevLoading, setPrevLoading] = useState(loading)
   const [done, setDone] = useState(false)
   const [pressCount, setPressCount] = useState(0)
@@ -33,7 +34,7 @@ export function CalculateButton({ loading, onClick, className }: CalculateButton
 
   return (
     <button
-      type="button"
+      type={type}
       className={cn("wish-button", className)}
       disabled={loading}
       data-loading={loading}
