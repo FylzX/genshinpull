@@ -101,7 +101,7 @@ const describeCopies = (copies: number, isChar: boolean) => {
 // The whole card toggles the checkbox, so players don't have to hit the box itself.
 function OptionToggle({ id, checked, onChange, label, description, className = "" }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; description?: ReactNode; className?: string }) {
   return (
-    <label htmlFor={id} className={`flex w-fit cursor-pointer items-start gap-2 rounded-xl border px-3 py-2 transition-colors ${checked ? "border-theme-accent bg-theme-accent/15" : "border-zinc-200 bg-white/60 hover:border-theme-accent/60 dark:border-zinc-700 dark:bg-black/30"} ${className}`}>
+    <label htmlFor={id} className={`flex w-fit cursor-pointer items-start gap-2 rounded-xl border px-3 py-1 transition-colors ${checked ? "border-theme-accent bg-theme-accent/15" : "border-zinc-200 bg-white/60 hover:border-theme-accent/60 dark:border-zinc-700 dark:bg-black/30"} ${className}`}>
       <input
         type="checkbox"
         id={id}
@@ -369,7 +369,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                   <div key={item.key} className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <Label htmlFor={`${theme}-${item.targetKey}`} className="text-zinc-500">{item.label} 目标</Label>
-                      <span aria-live="polite" className={`rounded-full px-2 py-0.5 text-xs font-bold ${targets[item.targetKey] > 0 ? "bg-theme-accent/25 text-theme-ink" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>
+                      <span aria-live="polite" className={`rounded-full px-2 text-xs leading-[14px] font-bold ${targets[item.targetKey] > 0 ? "bg-theme-accent/25 text-theme-ink" : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800"}`}>
                         {describeCopies(targets[item.targetKey], item.isChar)}
                       </span>
                     </div>
@@ -468,7 +468,7 @@ export function CitlaliInterface({ theme, currentBackground, onBackgroundChange 
                   onChange={checked => setTargets(previous => ({ ...previous, sameWeaponBanner: checked }))}
                   label="武器 A 与武器 B 为同一期限定武器"
                   description={sameWeaponBanner ? "定轨 A 时抽到 B, 计入 B 的目标" : "先抽 A, 再抽 B, 歪出的武器不计入目标"}
-                  className="col-span-full mt-1"
+                  className="col-span-full"
                 />
                 {inputErrors.targets && (
                   <div className="col-span-full"><InputError id={`${theme}-targets-error`} message={inputErrors.targets} /></div>
