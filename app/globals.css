@@ -33,6 +33,16 @@
 .dark .simulator-checkbox:focus-visible {
   outline-color: white;
 }
+.dark .simulator-checkbox:not(:checked) {
+  border-color: #a1a1aa;
+  background-color: rgb(24 24 27 / 0.6);
+}
+
+/* Recharts takes colors as SVG attributes, which any CSS rule overrides. */
+.dark .recharts-cartesian-axis-tick-value { fill: #d4d4d8; }
+.dark .recharts-cartesian-grid line { stroke: rgb(255 255 255 / 0.15); }
+.dark .recharts-reference-line line { stroke: #e4e4e7; }
+.dark .recharts-label { fill: #e4e4e7; }
 @media (forced-colors: active) {
   .theme-transition .simulator-checkbox,
   .theme-transition .simulator-checkbox:checked {
@@ -218,6 +228,7 @@
   --color-theme-ink: var(--theme-ink);
   --color-theme-surface: var(--theme-accent-surface);
   --color-theme-surface-dark: var(--theme-accent-surface-dark-50);
+  --color-theme-night: var(--theme-night);
   --color-theme-hover-surface: var(--theme-accent-hover-surface);
   --color-theme-hover-foreground: var(--theme-accent-hover-foreground);
   --color-background: var(--background);
@@ -312,6 +323,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -358,7 +370,7 @@
 }
 .dark .glass-panel {
   border-color: rgb(255 255 255 / 0.08);
-  background: rgb(9 9 11 / 0.84);
+  background: color-mix(in srgb, var(--theme-night, #09090b) 84%, transparent);
 }
 
 .no-spin::-webkit-inner-spin-button,
