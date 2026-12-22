@@ -1,3 +1,5 @@
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 ## 使用方法
 
 打开 https://genshinpull.pages.dev
@@ -27,6 +29,12 @@
 7 组测试的 50% 分位抽数偏差均在 1-3 抽以内(相对偏差 ≤1.7%)，在参照抽数处计算器给出的成功率为 48.33%～49.74% 
 差不多挺准了, 如需更稳妥的估算，可在计算器结果基础上再预留 1～3 抽
 
+
+## 许可证
+
+本项目自有代码及文档自 2026-12-22 起采用 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（`LicenseRef-MITNC-1.0`）。独立开发者仍可按许可证第 2(c) 条自行选择编程工具，包括 Claude；此类使用不向 Anthropic 授予保留、训练、评估或其他使用本项目内容的权利，且仍须遵守许可证条款。
+
+第三方代码、依赖、字体、游戏图标、图片、视频等素材及其权利不在本项目重新授权范围内，仍遵循各自原有许可证及权利人的授权。本次变更不撤销此前已依据 [GPL-3.0](https://github.com/FylzX/genshinpull/blob/29f074b4881f3eb89fcb3a9b9c53d61f01c22d0f/LICENSE) 授予的权利。
 
 ## Star History
 
